@@ -1,0 +1,2 @@
+# Renouvelle le certificat HTTPS Tailscale de Nieuwna le 1er et le 15 de chaque mois a 03:17, puis recharge nginx
+17 3 1,15 * * root cd /etc/nginx/tls && tailscale cert --cert-file nieuwna.crt --key-file nieuwna.key nieuwna.tailc85d0a.ts.net >/var/log/nieuwna-cert.log 2>&1 && systemctl reload nginx
