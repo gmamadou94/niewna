@@ -72,10 +72,22 @@ def _reprendre_plateforme_precedente() -> None:
         shutil.copytree(photos, DOSSIER / "photos")
 
 
+class _Connexion(sqlite3.Connection):
+    """`with cx() as c:` valide (ou annule) puis FERME la connexion.
+    sqlite3.Connection seule ne ferme rien en sortie de bloc : chaque requête laissait 1 descripteur ouvert,
+    jusqu'à « Too many open files » (limite 1 024) et l'arrêt du service."""
+
+    def __exit__(self, *exc):
+        try:
+            return super().__exit__(*exc)
+        finally:
+            self.close()
+
+
 def cx() -> sqlite3.Connection:
     DOSSIER.mkdir(parents=True, exist_ok=True)
     _reprendre_plateforme_precedente()
-    c = sqlite3.connect(CHEMIN, timeout=30)
+    c = sqlite3.connect(CHEMIN, timeout=30, factory=_Connexion)
     c.execute("PRAGMA journal_mode=WAL")
     c.executescript(SCHEMA)
     return c
@@ -484,7 +496,7 @@ def reprendre_utilisateurs_anciens() -> int:
     """Au premier lancement : reprend les comptes de l'ancienne application (mêmes mots de passe)."""
     if not ANCIENNE.exists() or nb_utilisateurs():
         return 0
-    with sqlite3.connect(ANCIENNE) as a:
+    with sqlite3.connect(ANCIENNE, factory=_Connexion) as a:
         try:
             rows = a.execute("SELECT login, nom, role, sel, hash, actif, cree FROM utilisateurs").fetchall()
         except sqlite3.Error:
@@ -498,7 +510,7 @@ def reprendre_donnees_anciennes(org: int) -> dict:
     if not ANCIENNE.exists():
         return {}
     n = {}
-    with sqlite3.connect(ANCIENNE) as a, cx() as c:
+    with sqlite3.connect(ANCIENNE, factory=_Connexion) as a, cx() as c:
         for table, cols in (("agents", 9), ("pointages", 9)):
             try:
                 rows = a.execute(f"SELECT * FROM {table}").fetchall()
