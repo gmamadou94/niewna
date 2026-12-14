@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titre %}Sauvegardes{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Sauvegardes</h1><p>Copies complètes de la base (toutes les organisations)</p></div>
+<form method="post" action="/sauvegardes"><button class="btn principal">Sauvegarder maintenant</button></form></div>
+<div class="message">Une sauvegarde est faite automatiquement avant chaque remise à zéro ou suppression d'organisation. Copiez régulièrement le dossier <b>donnees\sauvegardes</b> sur un autre support (clé, serveur, cloud).</div>
+<section class="carte" style="padding:0;overflow:hidden"><div class="table-boite"><table class="t">
+<thead><tr><th>Fichier</th><th>Date</th><th class="d">Taille</th><th></th></tr></thead>
+<tbody>{% for s in liste %}<tr><td class="petit">{{ s.nom }}</td><td>{{ s.le }}</td><td class="d">{{ (s.taille / 1048576)|round(1) }} Mo</td><td class="serre"><a class="btn petit" href="/sauvegardes/{{ s.nom }}">Télécharger</a></td></tr>
+{% else %}<tr><td colspan="4" class="muet">Aucune sauvegarde.</td></tr>{% endfor %}</tbody></table></div></section>
+<p class="petit muet">Restaurer : arrêter le serveur, remplacer <b>donnees\nieuwna.db</b> par la sauvegarde choisie (renommée nieuwna.db), relancer.</p>
+{% endblock %}

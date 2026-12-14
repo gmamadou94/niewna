@@ -1,0 +1,57 @@
+{
+  "nom": "Exemple bureau",
+  "organisation": "Modèle à dupliquer pour un autre client",
+  "tolerance_min": 10,
+  "fenetre_min": 120,
+  "ecart_sortie_min": 30,
+  "heure_bascule": "13:00",
+  "jours_min_analyse": 5,
+  "ordre_preference": [
+    "Jour",
+    "Matin",
+    "Soir"
+  ],
+  "horaire_defaut": "Jour",
+  "horaires": [
+    {
+      "nom": "Jour",
+      "debut": "08:00",
+      "fin": "17:00",
+      "service": "",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "Matin",
+      "debut": "06:00",
+      "fin": "14:00",
+      "service": "",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "Soir",
+      "debut": "14:00",
+      "fin": "22:00",
+      "service": "",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "Nuit",
+      "debut": "22:00",
+      "fin": "06:00",
+      "service": "",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    }
+  ]
+}

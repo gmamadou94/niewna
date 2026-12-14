@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titre %}Indicateurs RH{% endblock %}
+{% block contenu %}
+<div class="entete">
+<div><h1>Indicateurs RH</h1><p>{{ plage|capitalize }} · absentéisme, absences répétées, évolution, départements, heures au-delà du shift</p></div>
+<a class="btn principal" href="/indicateurs/export?n={{ n }}">Exporter en Excel</a>
+</div>
+{% call m.choix_periode() %}
+<label class="champ">Analyser<select name="n" onchange="this.form.submit()">
+{% for v, lib in [(1, 'Ce mois'), (3, '3 derniers mois'), (6, '6 derniers mois'), (12, '12 derniers mois')] %}<option value="{{ v }}" {{ 'selected' if v == n }}>{{ lib }}</option>{% endfor %}</select></label>
+<label class="champ">Département<select name="service" onchange="this.form.submit()"><option value="">Tous</option>
+{% for s in services %}<option {{ 'selected' if s == service }}>{{ s }}</option>{% endfor %}</select></label>
+{% endcall %}
+
+{% if not k %}
+<div class="carte vide"><h2>Aucune donnée sur cette période</h2></div>
+{% else %}
+<section class="grille" style="--min:180px">
+<div class="indic"><span class="lib">Taux d'absentéisme</span><span class="val">{{ k.absenteisme }} %</span><span class="sous">jours d'absence non justifiée ÷ jours dus</span></div>
+<div class="indic"><span class="lib">Taux de présence</span><span class="val">{{ k.presence }} %</span><span class="sous">{{ k.agents|nombre }} agents</span></div>
+<div class="indic {{ 'alerte' if k.surveiller }}"><span class="lib">Absences répétées</span><span class="val">{{ k.surveiller|nombre }}</span><span class="sous">agents avec un indice de Bradford ≥ 51{% if k.action %}, dont {{ k.action }} ≥ 400{% endif %}</span></div>
+<div class="indic"><span class="lib">Heures au-delà du shift</span><span class="val">{{ k.hs|nombre }} h</span><span class="sous">cumul sur la période</span></div>
+</section>
+
+<section class="colonnes">
+<div class="carte large">
+<h2>Évolution mois par mois</h2>
+<div style="position:relative;height:260px;margin-top:12px"><canvas id="evolution" role="img" aria-label="Évolution mensuelle de la présence, de l'absentéisme et de la ponctualité"></canvas></div>
+<div class="table-boite" style="margin-top:12px"><table class="t"><thead><tr><th>Mois</th><th class="d">Agents</th><th class="d">Présence</th><th class="d">Absentéisme</th><th class="d">Ponctualité</th><th class="d">Retards</th><th class="d">Incomplets</th><th class="d">Heures au-delà</th></tr></thead>
+<tbody>{% for e in evo %}<tr><td>{{ e.Mois }}</td><td class="d">{{ e.Agents }}</td><td class="d">{{ e['Taux de présence %'] }} %</td><td class="d">{{ e["Taux d'absentéisme %"] }} %</td><td class="d">{{ e['Ponctualité %'] }} %</td><td class="d">{{ e.Retards|nombre }}</td><td class="d">{{ e['Journées incomplètes']|nombre }}</td><td class="d">{{ e['Heures au-delà du shift']|nombre }} h</td></tr>{% endfor %}</tbody></table></div>
+{% if evo|length < 2 %}<p class="petit muet">Une seule période avec des données : l'évolution apparaîtra quand plusieurs mois seront importés.</p>{% endif %}
+</div>
+<div class="carte">
+<h2>L'indice de Bradford</h2>
+<p class="petit" style="margin:10px 0">Il mesure les absences <b>courtes et répétées</b>, plus perturbantes qu'une longue absence : <b>B = (nombre d'épisodes)² × jours d'absence</b>. Exemple : 10 absences d'un jour donnent 1 000 ; une absence de 10 jours donne 10.</p>
+<table class="t petit"><tbody>
+{% for seuil, lib in seuils %}<tr><td class="nombre">{{ '≥ ' ~ seuil if seuil else '0 à 50' }}</td><td>{{ lib }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="petit muet">Seuils usuels, prévus pour 12 mois glissants : sur une période plus courte, servez-vous-en pour repérer, pas pour sanctionner. Les congés et absences justifiées ne comptent pas.</p>
+</div>
+</section>
+
+<section class="carte">
+<div class="entete" style="align-items:baseline"><h2>Classement des départements</h2><span class="petit muet">Du plus faible absentéisme au plus fort</span></div>
+<div style="position:relative;height:{{ [180, dep|length * 34 + 40]|max }}px;margin-top:12px"><canvas id="departements" role="img" aria-label="Taux d'absentéisme par département"></canvas></div>
+<div class="table-boite" style="margin-top:12px"><table class="t" style="min-width:820px"><thead><tr><th class="d">Rang</th><th>Département</th><th class="d">Agents</th><th class="d">Présence</th><th class="d">Absentéisme</th><th class="d">Retards / agent</th><th class="d">Bradford moyen</th><th class="d">À surveiller</th><th class="d">Heures au-delà</th></tr></thead>
+<tbody>{% for d in dep %}<tr><td class="d"><b>{{ d.Rang }}</b></td><td><a href="?n={{ n }}&service={{ d.Service|urlencode }}"><b>{{ d.Service }}</b></a></td><td class="d">{{ d.Agents }}</td><td class="d">{{ d['Taux de présence %'] }} %</td>
+<td class="d">{{ d["Taux d'absentéisme %"] }} %</td><td class="d">{{ d['Retards par agent'] }}</td><td class="d">{{ d['Bradford moyen']|int }}</td><td class="d" style="color:var(--orange);font-weight:600">{{ d['Agents à surveiller'] }}</td><td class="d">{{ d['Heures au-delà du shift']|round|int }} h</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="colonnes">
+<div class="carte large">
+<h2>Absences répétées (indice de Bradford le plus élevé)</h2>
+<div class="table-boite"><table class="t" style="min-width:640px"><thead><tr><th>Agent</th><th>Département</th><th class="d">Épisodes</th><th class="d">Jours</th><th class="d">Indice</th><th>Niveau</th><th></th></tr></thead>
+<tbody>{% for a in bradford %}<tr><td><a href="/agents/{{ a.ID|urlencode }}"><b>{{ a.Nom }}</b></a><br><span class="petit muet">{{ a.ID }}</span></td><td class="petit">{{ a.Service }}</td><td class="d">{{ a["Épisodes d'absence"] }}</td><td class="d">{{ a["Jours d'absence"] }}</td><td class="d"><b>{{ a['Indice de Bradford']|nombre }}</b></td>
+<td><span class="etiq {{ 'abs' if a['Indice de Bradford'] >= 400 else ('ret' if a['Indice de Bradford'] >= 125 else ('inc' if a['Indice de Bradford'] >= 51 else 'ok')) }}">{{ a['Niveau Bradford'] }}</span></td>
+<td class="serre"><a class="btn petit" href="/agents/{{ a.ID|urlencode }}/fiche.pdf" target="_blank" rel="noopener">Fiche PDF</a></td></tr>
+{% else %}<tr><td colspan="7" class="muet">Aucune absence sur la période.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<div class="carte">
+<h2>Heures au-delà du shift</h2>
+<p class="petit muet" style="margin:6px 0 10px">Temps travaillé après la durée du shift (au-delà de la marge fixée dans les règles de présence).</p>
+<table class="t"><tbody>{% for a in hs %}<tr><td><a href="/agents/{{ a.ID|urlencode }}">{{ a.Nom }}</a><br><span class="petit muet">{{ a.Service }}</span></td><td class="d"><b>{{ a['Heures au-delà du shift'] }} h</b></td></tr>
+{% else %}<tr><td class="muet">Aucune.</td></tr>{% endfor %}</tbody></table>
+</div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if k %}
+<script src="/static/chart.umd.js"></script>
+<script>
+const E = {{ evo_json|safe }}, D = {{ dep_json|safe }};
+new Chart(document.getElementById("evolution"), {
+  type: "line",
+  data: { labels: E.map((e) => e.Mois), datasets: [
+    { label: "Présence %", data: E.map((e) => e["Taux de présence %"]), borderColor: "#0E6E6A", backgroundColor: "#0E6E6A", tension: .3 },
+    { label: "Ponctualité %", data: E.map((e) => e["Ponctualité %"]), borderColor: "#3450A8", backgroundColor: "#3450A8", tension: .3 },
+    { label: "Absentéisme %", data: E.map((e) => e["Taux d'absentéisme %"]), borderColor: "#C26A12", backgroundColor: "#C26A12", tension: .3 }] },
+  options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100, grid: { color: "#EDF1EF" } }, x: { grid: { display: false } } } }
+});
+new Chart(document.getElementById("departements"), {
+  type: "bar",
+  data: { labels: D.map((d) => d.Service), datasets: [{ label: "Absentéisme %", data: D.map((d) => d["Taux d'absentéisme %"]),
+    backgroundColor: D.map((d) => d["Taux d'absentéisme %"] >= 30 ? "#C26A12" : "#0E6E6A"), borderRadius: 4 }] },
+  options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, grid: { color: "#EDF1EF" } }, y: { grid: { display: false } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

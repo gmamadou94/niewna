@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titre %}Horaires{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Horaires</h1><p>Les shifts de {{ org_nom }} : début, fin et fenêtres de pointage</p></div>
+{% if peut('analyse') %}<a class="btn" href="/analyse">Proposer un horaire à chaque agent</a>{% endif %}</div>
+<div class="carte" style="padding:0;overflow:hidden">
+<div class="table-boite"><table class="t" style="min-width:760px">
+<thead><tr><th>Horaire</th><th>Plage</th><th>Durée</th><th>Service</th><th>Fenêtre d'entrée</th><th>Fenêtre de sortie</th><th class="d">Agents</th><th></th></tr></thead>
+<tbody>
+{% for h in horaires %}
+<tr><td><b>{{ h.nom }}</b></td><td class="nombre">{{ h.debut }} – {{ h.fin }}{% if h.nuit %} <span class="etiq inc">nuit</span>{% endif %}</td><td>{{ h.duree }}</td><td class="petit">{{ h.service or '—' }}</td>
+<td class="petit nombre">{{ (h.entree_de ~ ' – ' ~ h.entree_a) if h.entree_de else 'automatique' }}</td><td class="petit nombre">{{ (h.sortie_de ~ ' – ' ~ h.sortie_a) if h.sortie_de else 'automatique' }}</td>
+<td class="d">{{ h.agents }}</td>
+<td class="serre">{% if peut('horaires') %}<details><summary class="btn petit">Modifier</summary>
+<form method="post" action="/horaires" class="carte" style="position:absolute;right:40px;z-index:5;box-shadow:0 8px 30px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:10px;width:min(420px,90vw)">
+<input type="hidden" name="ancien" value="{{ h.nom }}">
+<label class="champ">Nom<input type="text" name="nom" value="{{ h.nom }}" required></label>
+<div class="form-ligne"><label class="champ">Début<input type="time" name="debut" value="{{ h.debut }}" required></label><label class="champ">Fin<input type="time" name="fin" value="{{ h.fin }}" required></label></div>
+<label class="champ">Service<input type="text" name="service" value="{{ h.service }}"></label>
+<div class="form-ligne"><label class="champ">Entrée de<input type="time" name="entree_de" value="{{ h.entree_de }}"></label><label class="champ">à<input type="time" name="entree_a" value="{{ h.entree_a }}"></label></div>
+<div class="form-ligne"><label class="champ">Sortie de<input type="time" name="sortie_de" value="{{ h.sortie_de }}"></label><label class="champ">à<input type="time" name="sortie_a" value="{{ h.sortie_a }}"></label></div>
+<button class="btn principal">Enregistrer</button>
+</form></details>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="vide">Aucun horaire : ajoutez-en un ci-dessous.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% if peut('horaires') %}
+<div class="colonnes">
+<form method="post" action="/horaires" class="carte" style="display:flex;flex-direction:column;gap:12px">
+<h2>Ajouter un horaire</h2>
+<div class="form-ligne"><label class="champ">Nom<input type="text" name="nom" required placeholder="Ex. Brigade matin"></label><label class="champ">Service<input type="text" name="service"></label></div>
+<div class="form-ligne"><label class="champ">Début<input type="time" name="debut" required></label><label class="champ">Fin<input type="time" name="fin" required></label></div>
+<p class="petit muet" style="margin:0">Si la fin est avant le début (22:00 – 06:00), c'est un shift de nuit : la sortie est cherchée le lendemain. Les fenêtres de pointage sont calculées automatiquement (± {{ reglages.get('fenetre_min', 120) }} min) ; vous pouvez les préciser après création.</p>
+<button class="btn principal">Ajouter</button>
+</form>
+<div class="carte"><h2>Supprimer un horaire</h2>
+<form method="post" action="/horaires/supprimer" class="form-ligne" data-confirmer="Supprimer cet horaire ? Les agents qui l'utilisent passeront sur l'horaire par défaut.">
+<label class="champ">Horaire<select name="nom">{% for h in horaires %}<option>{{ h.nom }}</option>{% endfor %}</select></label><button class="btn danger">Supprimer</button></form></div>
+</div>
+{% endif %}
+{% endblock %}

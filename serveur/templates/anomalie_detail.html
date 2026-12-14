@@ -1,0 +1,55 @@
+{% import "_macros.html" as m with context %}
+{% set debut_axe = 300 %}{% set fin_axe = 1320 %}
+{% macro pos(minutes) %}{{ ((minutes - 300) / 1020 * 100)|round(1) if minutes is not none else 0 }}{% endmacro %}
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;gap:14px;align-items:center">
+{% if a_photo %}<img class="photo" src="/photos/{{ r.ID|urlencode }}" alt="Photo de {{ r.Nom }}">{% else %}<div class="photo vide" aria-hidden="true">{{ (r.Nom or r.ID)[:2]|upper }}</div>{% endif %}
+<div>
+<div class="petit" style="font-weight:700;letter-spacing:.06em;color:var(--orange)">{{ r.Statut|upper }}</div>
+<h2 style="font-size:20px;margin-top:4px"><a href="/agents/{{ r.ID|urlencode }}">{{ r.Nom }}</a></h2>
+<div class="muet petit">{{ r.ID }} · {{ r.Service or 'Sans service' }} · {{ r.Horaire }} · {{ r.Jour|lower }} {{ jour.strftime('%d/%m/%Y') }}</div>
+</div>
+</div>
+{% set prevu = r['Prévu'] %}
+{% set d = (prevu[:2]|int) * 60 + (prevu[3:5]|int) if prevu else none %}
+{% set f = (prevu[6:8]|int) * 60 + (prevu[9:11]|int) if prevu|length >= 11 else none %}
+{% if f is not none and d is not none and f <= d %}{% set f = f + 1440 %}{% endif %}
+<div>
+<div class="frise-axe"><span>05:00</span><span>09:00</span><span>13:00</span><span>17:00</span><span>22:00</span></div>
+<div class="frise">
+{% if d is not none and f is not none %}<div class="shift" style="left: {{ pos(d) }}%; width: {{ [((f - d) / (fin_axe - debut_axe) * 100)|round(1), 100]|min }}%"></div>{% endif %}
+{% for p in pointages %}{% set mm = p.Horodatage.hour * 60 + p.Horodatage.minute + (1440 if p.Horodatage.date() > jour else 0) %}
+{% if debut_axe <= mm <= fin_axe %}<div class="pt {{ 'manuel' if p.Terminal == 'Saisie manuelle' }}" style="left: {{ pos(mm) }}%" title="{{ p.Horodatage.strftime('%H:%M') }} · {{ p.Terminal }}"></div>{% endif %}
+{% endfor %}
+</div>
+<div class="legende" style="margin-top:8px"><span>Shift prévu {{ prevu or '—' }}</span><span><i style="background:var(--ok)"></i>pointage</span><span><i style="background:var(--orange-vif)"></i>saisie manuelle</span></div>
+</div>
+<div class="table-boite"><table class="t">
+<thead><tr><th>Heure</th><th>Lecteur</th><th>Fichier</th></tr></thead><tbody>
+{% for p in pointages %}<tr><td class="nombre">{{ p.Horodatage.strftime('%d/%m %H:%M') }}</td><td class="petit">{{ p.Terminal or '—' }}</td><td class="petit muet">{{ p.Fichier[16:] if p.Fichier[:8].isdigit() else p.Fichier }}</td></tr>
+{% else %}<tr><td colspan="3" class="muet">Aucun pointage ce jour.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="message {{ '' if r.Recommandation == 'Valider' else 'attention' }}"><b>Suggestion : {{ r.Recommandation|lower }}</b><br>{{ r.Suggestion }}</div>
+{% if dec %}<div class="petit muet">Décision actuelle : <b>{{ 'présence validée' if dec.payer else 'absence validée' }}</b> par {{ dec.par }} le {{ dec.le|datefr }}{% if dec.motif %} — « {{ dec.motif }} »{% endif %}</div>{% endif %}
+{% if peut('decider') %}
+<form method="post" action="/anomalies/decider" style="display:flex;flex-direction:column;gap:8px">
+<input type="hidden" name="cle" value="{{ r['Clé'] }}">
+<label class="champ">Motif (gardé dans l'historique)<input type="text" name="motif" placeholder="Ex. badge oublié, confirmé par le chef de site"></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn principal" style="flex:1" name="action" value="valider">Valider la présence</button>
+<button class="btn" style="flex:1" name="action" value="refuser">Compter absent</button>
+</div>
+</form>
+<details class="bloc" style="padding:0 14px;background:#F7F9F8">
+<summary>Saisir l'heure manquante</summary>
+<form method="post" action="/anomalies/pointage" style="display:flex;flex-direction:column;gap:10px">
+<input type="hidden" name="cle" value="{{ r['Clé'] }}">
+<input type="hidden" name="sens" value="{{ 'Sortie' if r.Statut == 'Sortie manquante' else 'Entrée' }}">
+<label class="champ">Heure de {{ 'sortie' if r.Statut == 'Sortie manquante' else 'entrée' }}<input type="time" name="heure" value="{{ r['Heure proposée'] }}" required></label>
+<label class="champ">Motif (obligatoire)<input type="text" name="motif" required placeholder="Ex. sortie confirmée par le chef d'équipe"></label>
+<button class="btn">Ajouter le pointage</button>
+<span class="petit muet">La journée devient complète et sera comptée normalement. La saisie est tracée.</span>
+</form>
+</details>
+{% endif %}
+</div>

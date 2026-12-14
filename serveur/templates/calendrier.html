@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titre %}Congés et fériés{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Absences justifiées et jours fériés</h1><p>Une absence justifiée (congé, maladie, mission, formation, permission…) n'est pas comptée comme absence ; un jour férié n'est pas dû</p></div></div>
+<div class="colonnes">
+<section class="carte large">
+<h2>Absences justifiées</h2>
+{% if peut('calendrier') %}
+<form method="post" action="/conges" class="form-ligne" style="margin:14px 0">
+<label class="champ" style="flex:2 1 240px">Agent<input type="text" name="ident" list="liste-agents" required placeholder="Matricule ou nom"></label>
+<label class="champ">Du<input type="date" name="du" required></label><label class="champ">Au<input type="date" name="au" required></label>
+<label class="champ">Type<select name="type">{% for t, p in types.items() %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select></label>
+<label class="champ" style="flex:2 1 200px">Motif<input type="text" name="motif"></label>
+<button class="btn principal">Ajouter</button>
+</form>
+<datalist id="liste-agents">{% for a in agents %}<option value="{{ a.ID }} — {{ a.Nom }} ({{ a.Service }})"></option>{% endfor %}</datalist>
+{% endif %}
+<div class="table-boite"><table class="t" id="t-conges" style="min-width:680px">
+<thead><tr><th>Agent</th><th>Type</th><th>Du</th><th>Au</th><th>Motif</th><th>Saisi par</th><th></th></tr></thead>
+<tbody>{% for c in conges %}<tr><td><a href="/agents/{{ c.id|urlencode }}"><b>{{ c.nom or c.id }}</b></a><br><span class="petit muet">{{ c.id }} · {{ c.service or '' }}</span></td>
+<td><span class="etiq conge">{{ c.type }}</span></td><td>{{ c.du|datefr }}</td><td>{{ c.au|datefr }}</td><td class="petit">{{ c.motif }}</td><td class="petit muet">{{ c.par }}</td>
+<td class="serre">{% if peut('calendrier') %}<form method="post" action="/conges/supprimer" data-confirmer="Supprimer cette absence ?"><input type="hidden" name="num" value="{{ c.num }}"><button class="btn petit danger">Supprimer</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muet">Aucune absence justifiée.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="carte">
+<h2>Jours fériés</h2>
+{% if peut('calendrier') %}
+<form method="post" action="/feries" class="form-ligne" style="margin:14px 0">
+<label class="champ">Date<input type="date" name="date" required></label><label class="champ">Libellé<input type="text" name="libelle" required placeholder="Ex. Tabaski"></label><button class="btn principal">Ajouter</button>
+</form>
+{% endif %}
+<table class="t"><tbody>{% for f in feries %}<tr><td class="nombre">{{ f.date|datefr }}</td><td>{{ f.libelle }}</td>
+<td class="serre">{% if peut('calendrier') %}<form method="post" action="/feries/supprimer"><input type="hidden" name="date" value="{{ f.date }}"><button class="btn petit danger" aria-label="Supprimer {{ f.libelle }}">×</button></form>{% endif %}</td></tr>
+{% else %}<tr><td class="muet">Aucun jour férié saisi.</td></tr>{% endfor %}</tbody></table>
+<p class="petit muet">Les fêtes religieuses changent de date chaque année : saisissez-les une fois l'annonce officielle faite.</p>
+</section>
+</div>
+{% endblock %}

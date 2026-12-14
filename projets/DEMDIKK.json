@@ -1,0 +1,373 @@
+{
+  "nom": "DEMDIKK",
+  "organisation": "Dakar Dem Dikk – POINTAGES DDD TEAM",
+  "tolerance_min": 15,
+  "fenetre_min": 120,
+  "ecart_sortie_min": 30,
+  "heure_bascule": "13:00",
+  "jours_min_analyse": 5,
+  "ordre_preference": [
+    "ATC",
+    "DT",
+    "DG",
+    "CA",
+    "CU",
+    "CCU",
+    "CCI",
+    "CSDD",
+    "DR"
+  ],
+  "horaire_defaut": "DG Brigade 1",
+  "horaires": [
+    {
+      "nom": "DG Brigade 1",
+      "debut": "08:00",
+      "fin": "17:00",
+      "service": "Direction générale",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DG Brigade 2",
+      "debut": "16:00",
+      "fin": "21:00",
+      "service": "Direction générale",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DG Brigade 3",
+      "debut": "12:30",
+      "fin": "21:00",
+      "service": "Direction générale",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DG Brigade 4",
+      "debut": "16:30",
+      "fin": "20:30",
+      "service": "Direction générale",
+      "entree_de": "14:30",
+      "entree_a": "18:00",
+      "sortie_de": "18:30",
+      "sortie_a": "22:30"
+    },
+    {
+      "nom": "DT Brigade 1",
+      "debut": "05:00",
+      "fin": "12:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 2",
+      "debut": "05:00",
+      "fin": "12:50",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 3",
+      "debut": "06:00",
+      "fin": "13:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 4",
+      "debut": "07:00",
+      "fin": "14:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 5",
+      "debut": "08:00",
+      "fin": "15:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 6",
+      "debut": "10:00",
+      "fin": "17:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 7",
+      "debut": "12:00",
+      "fin": "19:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 8",
+      "debut": "16:00",
+      "fin": "23:20",
+      "service": "Direction technique",
+      "entree_de": "14:00",
+      "entree_a": "18:00",
+      "sortie_de": "21:20",
+      "sortie_a": "23:59"
+    },
+    {
+      "nom": "DT Brigade 9",
+      "debut": "17:00",
+      "fin": "00:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 10",
+      "debut": "19:00",
+      "fin": "02:20",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DT Brigade 11",
+      "debut": "22:00",
+      "fin": "05:00",
+      "service": "Direction technique",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "ATC Brigade 1",
+      "debut": "08:00",
+      "fin": "17:00",
+      "service": "ATC",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DR Brigade 1",
+      "debut": "14:00",
+      "fin": "21:20",
+      "service": "Dépannage Réseaux",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "DR Brigade 2",
+      "debut": "18:00",
+      "fin": "01:00",
+      "service": "Dépannage Réseaux",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CSDD Brigade 1",
+      "debut": "06:00",
+      "fin": "13:20",
+      "service": "Caissiers SDD",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CSDD Brigade 2",
+      "debut": "10:00",
+      "fin": "17:20",
+      "service": "Caissiers SDD",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CSDD Brigade 3",
+      "debut": "13:00",
+      "fin": "19:00",
+      "service": "Caissiers SDD",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CA Brigade 1",
+      "debut": "07:00",
+      "fin": "16:00",
+      "service": "Centre d'appels",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CA Brigade 2",
+      "debut": "08:00",
+      "fin": "17:00",
+      "service": "Centre d'appels",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CA Brigade 3",
+      "debut": "11:00",
+      "fin": "19:00",
+      "service": "Centre d'appels",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CA Brigade 4",
+      "debut": "12:00",
+      "fin": "21:00",
+      "service": "Centre d'appels",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CCU Brigade 1",
+      "debut": "05:10",
+      "fin": "11:30",
+      "service": "Corps contrôle Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CCU Brigade 2",
+      "debut": "11:30",
+      "fin": "18:50",
+      "service": "Corps contrôle Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CCU Brigade 3",
+      "debut": "15:10",
+      "fin": "22:30",
+      "service": "Corps contrôle Urbain",
+      "entree_de": "13:10",
+      "entree_a": "17:10",
+      "sortie_de": "20:30",
+      "sortie_a": "23:59"
+    },
+    {
+      "nom": "CCI Brigade 1",
+      "debut": "05:30",
+      "fin": "14:00",
+      "service": "Corps contrôle Interurbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CCI Brigade 2",
+      "debut": "14:00",
+      "fin": "21:00",
+      "service": "Corps contrôle Interurbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CU Brigade 1",
+      "debut": "06:00",
+      "fin": "13:00",
+      "service": "Caissiers Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CU Brigade 2",
+      "debut": "08:00",
+      "fin": "17:00",
+      "service": "Caissiers Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CU Brigade 3",
+      "debut": "10:30",
+      "fin": "17:30",
+      "service": "Caissiers Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CU Brigade 4",
+      "debut": "15:00",
+      "fin": "20:00",
+      "service": "Caissiers Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    },
+    {
+      "nom": "CU Brigade 5",
+      "debut": "18:00",
+      "fin": "01:00",
+      "service": "Caissiers Urbain",
+      "entree_de": "",
+      "entree_a": "",
+      "sortie_de": "",
+      "sortie_a": ""
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titre %}Pointages et imports{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Pointages et imports</h1><p>Exports Hik-Connect, ZKTeco, Suprema, Dahua, Anviz, fichiers RH… Les doublons sont ignorés.</p></div></div>
+
+<form method="post" action="/imports" enctype="multipart/form-data" class="carte" style="display:flex;flex-direction:column;gap:14px;border:2px dashed var(--ligne-2)">
+<h2>Importer des fichiers de pointage</h2>
+<div class="form-ligne">
+<label class="champ" style="flex:1 1 360px">Fichiers (plusieurs possibles)<input type="file" name="fichiers" multiple required accept=".xlsx,.xls,.csv,.txt,.dat,.html,.htm,.json"></label>
+<button class="btn principal">Importer dans {{ org_nom }}</button>
+</div>
+<span class="petit muet">Le format est reconnu automatiquement. Si ce n'est pas le cas, on vous demandera quelle colonne contient quoi, une seule fois par appareil.</span>
+</form>
+
+{% if mapping %}
+<section class="carte" style="display:flex;flex-direction:column;gap:14px;outline:3px solid #F2B66D">
+<h2>Correspondance des colonnes – {{ mapping.nom }}</h2>
+<form method="get" class="form-ligne">
+{% if mapping.feuilles|length > 1 %}<label class="champ">Feuille<select name="feuille" onchange="this.form.submit()">{% for f in mapping.feuilles %}<option {{ 'selected' if f == mapping.feuille }}>{{ f }}</option>{% endfor %}</select></label>{% endif %}
+<label class="champ">Ligne des titres (0 = aucune)<input type="number" name="ligne" min="0" value="{{ mapping.ligne }}" onchange="this.form.submit()"></label>
+</form>
+<div class="table-boite" style="max-height:300px"><table class="t petit"><thead><tr><th>#</th>{% for l in mapping.lettres %}<th>{{ l }}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in mapping.apercu %}<tr style="{{ 'font-weight:700;background:#FDF1E2' if loop.index == mapping.ligne }}"><td class="muet">{{ loop.index }}</td>{% for v in r %}<td>{{ v[:28] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<form method="post" action="/imports/correspondance" style="display:flex;flex-direction:column;gap:12px">
+<input type="hidden" name="feuille" value="{{ mapping.feuille }}"><input type="hidden" name="ligne" value="{{ mapping.ligne }}">
+<div class="grille" style="--min:240px">
+{% for r in ['id','nom','service','horodatage','date','heure','terminal','sens','resultat'] %}
+<label class="champ">{{ roles[r] }}<select name="role_{{ r }}"><option value="">(aucune)</option>
+{% for i, lib in mapping.colonnes %}<option value="{{ i }}" {{ 'selected' if mapping.choisis.get(r) == i }}>{{ lib }}</option>{% endfor %}</select></label>
+{% endfor %}
+<label class="champ">Ordre des dates<select name="ordre"><option value="auto">Automatique</option><option value="jour">Jour avant mois (03/11 = 3 novembre)</option><option value="mois">Mois avant jour (11/03 = 3 novembre)</option></select></label>
+</div>
+<div class="form-ligne">
+<label class="champ" style="flex:2 1 260px">Enregistrer comme modèle (nom de l'appareil, facultatif)<input type="text" name="modele" placeholder="Ex. Pointeuse ZKTeco atelier"></label>
+<button class="btn principal">Importer avec cette correspondance</button>
+</div>
+</form>
+<form method="post" action="/imports/annuler-correspondance"><button class="btn petit">Annuler ce fichier</button></form>
+</section>
+{% endif %}
+
+<section class="carte" style="padding:0;overflow:hidden">
+<div style="padding:18px 22px 6px"><h2>Fichiers importés ({{ fichiers|length }})</h2></div>
+<div class="table-boite"><table class="t" style="min-width:720px">
+<thead><tr><th>Fichier</th><th class="d">Pointages</th><th class="d">Agents</th><th>Période</th><th></th></tr></thead>
+<tbody>{% for f in fichiers %}<tr><td><b>{{ f.origine }}</b>{% if f.fichier[:8].isdigit() %}<br><span class="petit muet">importé le {{ f.fichier[6:8] }}/{{ f.fichier[4:6] }}/{{ f.fichier[:4] }} à {{ f.fichier[9:11] }}:{{ f.fichier[11:13] }}</span>{% endif %}</td>
+<td class="d">{{ f.n|nombre }}</td><td class="d">{{ f.agents|nombre }}</td><td class="petit">{{ f.du|datefr }} → {{ f.au|datefr }}</td>
+<td class="serre"><form method="post" action="/imports/supprimer-fichier" data-confirmer="Supprimer les pointages de « {{ f.origine }} » ?" style="display:flex;gap:8px;align-items:center">
+<input type="hidden" name="fichier" value="{{ f.fichier }}"><label class="coche petit"><input type="checkbox" name="nettoyer" value="1" checked> et ses agents sans autre pointage</label><button class="btn petit danger">Supprimer</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="vide">Aucun pointage importé pour {{ org_nom }}.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<div class="colonnes">
+<details class="bloc"><summary>Supprimer une période</summary><div>
+<form method="post" action="/imports/supprimer-periode" class="form-ligne" data-confirmer="Supprimer définitivement les pointages de cette période ?">
+<label class="champ">Du<input type="date" name="du" required></label><label class="champ">Au<input type="date" name="au" required></label>
+<label class="coche"><input type="checkbox" name="nettoyer" value="1" checked> agents sans pointage aussi</label><button class="btn danger">Supprimer</button></form>
+</div></details>
+<details class="bloc"><summary>Nouveau traitement (remise à zéro)</summary><div>
+<p class="petit muet" style="margin:0">Vide les pointages et les décisions de {{ org_nom }} pour repartir d'un nouveau fichier. Une sauvegarde complète est faite avant. Les horaires, absences justifiées, fériés et règles sont conservés.</p>
+<form method="post" action="/imports/reinitialiser" data-confirmer="Remettre {{ org_nom }} à zéro ? (sauvegarde automatique avant)" class="form-ligne">
+<label class="coche"><input type="checkbox" name="garder_agents" value="1"> Garder les agents et leurs horaires</label><button class="btn danger">Remettre à zéro</button></form></div></details>
+</div>
+{% endblock %}

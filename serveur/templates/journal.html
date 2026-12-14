@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titre %}Historique{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Historique</h1><p>Qui a fait quoi, et quand</p></div>
+<div class="outils"><a class="puce {{ 'actif' if not tout }}" href="/journal">{{ org_nom }}</a><a class="puce {{ 'actif' if tout }}" href="/journal?tout=1">Toutes les organisations</a>
+<label class="champ">Filtrer<input type="search" data-filtre="t-journal" placeholder="Nom, action…"></label></div></div>
+<section class="carte" style="padding:0;overflow:hidden"><div class="table-boite"><table class="t" id="t-journal" style="min-width:640px">
+<thead><tr><th>Date</th><th>Utilisateur</th><th>Organisation</th><th>Action</th></tr></thead>
+<tbody>{% for l in lignes %}<tr><td class="nombre petit" style="white-space:nowrap">{{ l.le|datefr }} {{ l.le|heurefr }}</td><td>{{ l.qui }}</td><td class="petit">{{ l.org or '—' }}</td><td>{{ l.action }}</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

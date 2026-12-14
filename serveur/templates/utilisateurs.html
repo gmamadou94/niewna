@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}Utilisateurs{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Utilisateurs</h1><p>Comptes, profils et organisations accessibles</p></div></div>
+<div class="colonnes">
+<section class="carte large" style="padding:0;overflow:hidden">
+<div class="table-boite"><table class="t" style="min-width:600px"><thead><tr><th>Compte</th><th>Profil</th><th>Organisations</th><th>Statut</th></tr></thead>
+<tbody>{% for x in liste %}<tr><td><b>{{ x.login }}</b><br><span class="petit muet">{{ x.nom }}</span></td><td>{{ ROLES.get(x.role, x.role) }}</td>
+<td class="petit">{% if x.orgs == '*' or x.role == 'admin' %}Toutes{% else %}{% for o in toutes if (o.id|string) in x.orgs.split(',') %}{{ o.nom }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</td>
+<td>{{ 'Actif' if x.actif else 'Désactivé' }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="pagination" style="display:block">
+<b>Administrateur</b> : tout. <b>RH</b> : imports, agents, horaires, absences, anomalies, rapports. <b>Gestionnaire</b> : consultation et rapports. <b>Chef de site</b> : consulter et trancher les anomalies. <b>Consultation</b> : tableaux de bord.
+</div>
+</section>
+<form method="post" action="/utilisateurs" class="carte" style="display:flex;flex-direction:column;gap:12px">
+<h2>Créer ou modifier un compte</h2>
+<label class="champ">Identifiant<input type="text" name="login" required list="logins" placeholder="Nouveau ou existant"></label>
+<datalist id="logins">{% for x in liste %}<option value="{{ x.login }}"></option>{% endfor %}</datalist>
+<label class="champ">Nom complet<input type="text" name="nom"></label>
+<label class="champ">Profil<select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<fieldset style="border:1px solid var(--ligne);border-radius:10px;padding:10px 14px"><legend class="petit muet">Organisations</legend>
+<label class="coche"><input type="checkbox" name="toutes" value="1" checked> Toutes</label>
+{% for o in toutes %}<label class="coche"><input type="checkbox" name="orgs" value="{{ o.id }}"> {{ o.nom }}</label>{% endfor %}</fieldset>
+<label class="champ">Mot de passe (obligatoire à la création, 8 caractères min.)<input type="password" name="mdp" autocomplete="new-password"></label>
+<label class="coche"><input type="checkbox" name="actif" value="1" checked> Compte actif</label>
+<button class="btn principal">Enregistrer</button>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titre %}Agents{% endblock %}
+{% block contenu %}
+<div class="entete">
+<div><h1>Agents</h1><p>Suivi, département, horaire et jours de travail</p></div>
+<form method="get" class="outils">
+<label class="champ">Département<select name="service" onchange="this.form.submit()"><option value="">Tous</option>
+{% for s in services %}<option {{ 'selected' if s == service }}>{{ s }}</option>{% endfor %}</select></label>
+<label class="champ">Suivi<select name="mode" onchange="this.form.submit()"><option value="">Tous</option>
+{% for x in modes %}<option {{ 'selected' if x == mode }}>{{ x }}</option>{% endfor %}</select></label>
+<label class="champ">Rechercher<input type="search" name="q" value="{{ q }}" placeholder="Nom ou matricule"></label>
+<a class="btn" href="/agents/export">Exporter (Excel)</a>
+</form>
+</div>
+
+<section class="grille" style="--min:170px">
+<a class="indic" href="/agents"><span class="lib">Agents</span><span class="val">{{ stats.total|nombre }}</span></a>
+<a class="indic" href="?mode=Suivi%20permanent"><span class="lib">Suivi permanent</span><span class="val">{{ stats.suivis|nombre }}</span><span class="sous">absences comptées même sans aucun pointage</span></a>
+<a class="indic" href="?mode=Suivi%20si%20pointages"><span class="lib">Suivi si pointages</span><span class="val">{{ stats.auto|nombre }}</span><span class="sous">suivis dès qu'ils pointent sur la période</span></a>
+<div class="indic"><span class="lib">Inactifs</span><span class="val">{{ stats.inactifs|nombre }}</span><span class="sous">exclus des calculs</span></div>
+</section>
+
+<form method="post" action="/agents/modifier" style="background:#fff;border-radius:var(--rayon);overflow:hidden">
+{% if peut('agents') %}
+<div class="barre-sel">
+<span style="font-weight:600"><span data-selection="sel">0</span> coché(s) :</span>
+<select name="g_mode" aria-label="Suivi" style="max-width:170px;min-height:38px"><option value="">Suivi…</option>{% for x in modes %}<option>{{ x }}</option>{% endfor %}</select>
+<select name="g_horaire" aria-label="Horaire" style="max-width:180px;min-height:38px"><option value="">Horaire…</option>{% for h in horaires %}<option>{{ h }}</option>{% endfor %}</select>
+<select name="g_jours" aria-label="Jours" style="max-width:130px;min-height:38px"><option value="">Jours…</option>{% for j in jours_types %}<option>{{ j }}</option>{% endfor %}</select>
+<select name="g_actif" aria-label="Actif" style="max-width:120px;min-height:38px"><option value="">Statut…</option><option value="1">Actif</option><option value="0">Inactif</option></select>
+<button class="btn principal" name="groupe" value="1">Appliquer aux cochés</button>
+<span style="flex:1"></span>
+<button class="btn">Enregistrer le suivi</button>
+</div>
+{% endif %}
+<div class="table-boite">
+<table class="t" id="t-agents" style="min-width:860px">
+<thead><tr>{% if peut('agents') %}<th class="serre"><input type="checkbox" data-tout="sel" aria-label="Tout cocher"></th>{% endif %}
+<th>Agent</th><th>Département</th><th>Suivi</th><th>Horaire</th><th>Jours</th><th>Actif</th></tr></thead>
+<tbody>
+{% for a in agents %}
+<tr>
+{% if peut('agents') %}<td class="serre"><input type="checkbox" name="sel" value="{{ a.ID }}" aria-label="Cocher {{ a.Nom }}"><input type="hidden" name="id" value="{{ a.ID }}"></td>{% endif %}
+<td><a href="/agents/{{ a.ID|urlencode }}" style="display:flex;align-items:center;gap:10px;text-decoration:none">{% if a.ID in photos %}<img class="photo mini" src="/photos/{{ a.ID|urlencode }}" alt="" loading="lazy">{% else %}<span class="photo mini vide" aria-hidden="true">{{ (a.Nom or a.ID)[:2]|upper }}</span>{% endif %}<span><b style="text-decoration:underline">{{ a.Nom or '(Sans nom)' }}</b><br><span class="petit muet">{{ a.ID }}</span></span></a></td>
+<td class="petit">{{ a.Service or '—' }}</td>
+<td>{% if peut('agents') %}<select name="mode_{{ a.ID }}" aria-label="Mode de {{ a.Nom }}" style="min-width:160px">{% for x in modes %}<option {{ 'selected' if x == a.Mode }}>{{ x }}</option>{% endfor %}</select>{% else %}{{ a.Mode }}{% endif %}</td>
+<td class="petit">{{ a.Horaire or '—' }}</td>
+<td class="petit">{{ a.Jours }}</td>
+<td>{% if peut('agents') %}<input type="hidden" name="actif_{{ a.ID }}" value="{{ '1' if a.Actif else '0' }}">{% endif %}{{ 'Oui' if a.Actif else 'Non' }}</td>
+</tr>
+{% else %}<tr><td colspan="7" class="vide">Aucun agent. Ils sont créés automatiquement à l'import des pointages.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+<div class="pagination">{{ agents|length|nombre }} agent(s) affiché(s){% if peut('agents') %} · le nom, le service, l'horaire et les jours se modifient dans la fiche de l'agent ou en groupe{% endif %}</div>
+</form>
+
+{% if peut('agents') %}
+<div class="colonnes">
+<details class="bloc"><summary>Importer des agents (Excel / CSV)</summary>
+<div><p class="petit muet" style="margin:0">Une colonne <b>ID</b> (ou Matricule) et une ou plusieurs colonnes : Nom, Service, Suivi (permanent / si pointages), Horaire, Jours. L'export de cette page peut servir de modèle.</p>
+<form method="post" action="/agents/import" enctype="multipart/form-data" class="form-ligne">
+<label class="champ">Fichier<input type="file" name="fichier" accept=".xlsx,.xls,.csv" required></label><button class="btn principal">Importer</button></form></div>
+</details>
+<details class="bloc"><summary>Importer des photos en lot</summary>
+<div><p class="petit muet" style="margin:0">Choisissez plusieurs images ou un dossier compressé (.zip). Chaque fichier doit porter le <b>matricule</b> de l'agent (ex. <code>300679E.jpg</code>) ou son nom complet (ex. <code>Awa Lo.jpg</code>). Les photos sont recadrées automatiquement.</p>
+<form method="post" action="/agents/photos" enctype="multipart/form-data" class="form-ligne">
+<label class="champ">Photos ou .zip<input type="file" name="fichiers" multiple accept="image/*,.zip" required></label><button class="btn principal">Importer</button></form></div>
+</details>
+<details class="bloc"><summary>Nettoyer la liste</summary>
+<div><p class="petit muet" style="margin:0">Supprime les agents qui n'ont plus aucun pointage (après suppression d'un fichier, par exemple).</p>
+<form method="post" action="/agents/purger" data-confirmer="Supprimer les agents sans aucun pointage ?"><button class="btn danger">Supprimer les agents sans pointage</button></form></div>
+</details>
+</div>
+{% endif %}
+{% endblock %}

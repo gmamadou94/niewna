@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titre %}Anomalies{% endblock %}
+{% block contenu %}
+<div class="entete">
+<div><h1>Anomalies à traiter</h1><p>{{ periode_lib|capitalize }} · une journée non justifiée n'est pas comptée présente</p></div>
+{% call m.choix_periode() %}
+<input type="hidden" name="type" value="{{ type }}">
+<label class="champ">Département<select name="service" onchange="this.form.submit()"><option value="">Tous</option>
+{% for s in services %}<option {{ 'selected' if s == service }}>{{ s }}</option>{% endfor %}</select></label>
+<label class="champ">Afficher<select name="etat" onchange="this.form.submit()">
+<option value="a_valider" {{ 'selected' if etat == 'a_valider' }}>À trancher</option>
+<option value="tranchees" {{ 'selected' if etat == 'tranchees' }}>Déjà tranchées</option>
+<option value="tout" {{ 'selected' if etat == 'tout' }}>Toutes</option></select></label>
+<label class="champ">Rechercher<input type="search" name="q" value="{{ q }}" placeholder="Nom ou matricule"></label>
+{% endcall %}
+</div>
+
+<div class="puces" role="navigation" aria-label="Type d'anomalie">
+{% set base_q = 'service=' ~ service|urlencode ~ '&etat=' ~ etat ~ '&q=' ~ q|urlencode %}
+<a class="puce {{ 'actif' if not type }}" href="?{{ base_q }}">Toutes · {{ compte.tout|nombre }}</a>
+<a class="puce {{ 'actif' if type == 'sortie' }}" href="?type=sortie&{{ base_q }}">Sortie manquante · {{ compte.sortie|nombre }}</a>
+<a class="puce {{ 'actif' if type == 'entree' }}" href="?type=entree&{{ base_q }}">Entrée manquante · {{ compte.entree|nombre }}</a>
+<a class="puce {{ 'actif' if type == 'valider' }}" href="?type=valider&{{ base_q }}">Suggestion « valider »</a>
+</div>
+
+{% if peut('decider') and nb_valider and etat == 'a_valider' %}
+<form method="post" action="/anomalies/decider" class="message attention" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px" data-confirmer="Valider la présence de toutes les journées dont la suggestion est « Valider » ?">
+<span style="flex:1 1 300px"><b>Gagnez du temps :</b> les journées où l'agent a pointé à son heure habituelle peuvent être validées en présence en une fois. Les autres restent à vérifier.</span>
+<input type="hidden" name="tout_recommande" value="1">
+<button class="btn principal">Accepter toutes les suggestions « valider »</button>
+</form>
+{% endif %}
+
+<div class="colonnes">
+<section class="large" aria-label="Liste des anomalies" style="background:#fff;border-radius:var(--rayon);overflow:hidden;padding:0">
+<form method="post" action="/anomalies/decider" id="f-decider">
+{% if peut('decider') %}
+<div class="barre-sel">
+<span style="flex:1 1 160px;font-weight:600"><span data-selection="cle">0</span> sélectionnée(s)</span>
+<input type="text" name="motif" placeholder="Motif (facultatif)" aria-label="Motif" style="flex:1 1 160px">
+<button class="btn principal" name="action" value="valider">Valider la présence</button>
+<button class="btn" name="action" value="refuser">Compter absent</button>
+{% if etat != 'a_valider' %}<button class="btn" name="action" value="annuler">Remettre à trancher</button>{% endif %}
+</div>
+{% endif %}
+<div class="table-boite">
+<table class="t" style="min-width:720px">
+<thead><tr>{% if peut('decider') %}<th class="serre"><input type="checkbox" data-tout="cle" aria-label="Tout sélectionner"></th>{% endif %}
+<th>Agent</th><th>Jour</th><th>Pointages</th><th>Suggestion</th>{% if etat != "a_valider" %}<th>Décision</th>{% endif %}</tr></thead>
+<tbody>
+{% for l in lignes %}
+<tr data-detail="/anomalies/detail?cle={{ l['Clé']|urlencode }}" style="cursor:pointer">
+{% if peut('decider') %}<td class="serre"><input type="checkbox" name="cle" value="{{ l['Clé'] }}" aria-label="Sélectionner {{ l.Nom }} {{ l.Date }}"></td>{% endif %}
+<td><b>{{ l.Nom }}</b><br><span class="petit muet">{{ l.ID }} · {{ l.Service or 'Sans service' }} · {{ l.Horaire }}</span></td>
+<td style="white-space:nowrap">{{ l.Jour[:3] }}. {{ l._date.strftime('%d/%m') }}</td>
+<td style="white-space:nowrap"><span class="nombre">{{ l['Entrée'] or '?' }} → {{ l.Sortie or '?' }}</span><br>{{ m.etiquette(l.Statut) }}</td>
+<td class="petit">{% if l.Recommandation == 'Valider' %}<b style="color:var(--ok)">Valider</b>{% else %}<b style="color:var(--orange)">Vérifier</b>{% endif %} · {{ l.Suggestion }}</td>
+{% if etat != "a_valider" %}<td class="petit">{{ l['Décision'] }}</td>{% endif %}
+</tr>
+{% else %}
+<tr><td colspan="6" class="vide">Rien à traiter avec ces filtres.</td></tr>
+{% endfor %}
+</tbody></table>
+</div>
+</form>
+<div class="pagination">
+<span>{{ total|nombre }} ligne(s){% if pages > 1 %} · page {{ page_ }} / {{ pages }}{% endif %}</span>
+{% if page_ > 1 %}<a class="btn petit" href="?{{ params }}&page_={{ page_ - 1 }}">← Précédente</a>{% endif %}
+{% if page_ < pages %}<a class="btn petit" href="?{{ params }}&page_={{ page_ + 1 }}">Suivante →</a>{% endif %}
+</div>
+</section>
+<aside class="carte" id="panneau" aria-live="polite" style="position:sticky;top:20px">
+<p class="muet">Cliquez une ligne pour voir le détail de la journée.</p>
+</aside>
+</div>
+{% endblock %}

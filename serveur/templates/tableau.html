@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block titre %}Tableau de bord{% endblock %}
+{% block contenu %}
+<div class="entete">
+<div><h1>Tableau de bord</h1><p>{{ periode_lib|capitalize }} · présences et pointages</p></div>
+{% call m.choix_periode() %}
+<label class="champ">Département<select name="service" onchange="this.form.submit()"><option value="">Tous</option>
+{% for s in services %}<option {{ 'selected' if s == service }}>{{ s }}</option>{% endfor %}</select></label>
+<label class="champ">Suivi<select name="mode" onchange="this.form.submit()"><option value="">Tous</option>
+{% for x in modes %}<option {{ 'selected' if x == mode }}>{{ x }}</option>{% endfor %}</select></label>
+{% endcall %}
+</div>
+
+{% if not k %}
+<div class="carte vide">
+<h2>Aucune donnée sur cette période</h2>
+<p>Importez les exports de vos pointeuses pour commencer.</p>
+{% if peut('importer') %}<a class="btn principal" href="/imports">Importer des pointages</a>{% endif %}
+</div>
+{% else %}
+<section class="grille" style="--min:160px" aria-label="Indicateurs">
+<div class="indic"><span class="lib">Agents suivis</span><span class="val">{{ k.agents|nombre }}</span><span class="sous">{{ k.services }} département(s)</span></div>
+<div class="indic"><span class="lib">Taux de présence</span><span class="val">{{ k.presence }} %</span><div class="jauge"><i class="{{ 'bas' if k.presence < 50 }}" style="width: {{ k.presence }}%"></i></div></div>
+<div class="indic"><span class="lib">Ponctualité</span><span class="val">{{ k.ponctualite }} %</span><span class="sous">{{ k.retards|nombre }} retards</span></div>
+<a class="indic alerte" href="/anomalies"><span class="lib">Anomalies à traiter</span><span class="val">{{ k.anomalies|nombre }}</span><span class="sous">{% if k.anomalies %}Traiter maintenant →{% else %}Rien en attente{% endif %}</span></a>
+<div class="indic"><span class="lib">Absences</span><span class="val">{{ k.absences|nombre }}</span><span class="sous">{{ k.justifiees|nombre }} justifiée(s) en plus</span></div>
+<div class="indic sombre"><span class="lib">Heures travaillées</span><span class="val" style="font-size:26px">{{ k.heures|nombre }} h</span><span class="sous">dont {{ k.hs|nombre }} h au-delà des shifts</span></div>
+</section>
+
+<section class="colonnes">
+<div class="carte large">
+<div class="entete" style="align-items:baseline"><h2>Présence jour par jour</h2>
+<div class="legende"><span><i style="background:var(--ok)"></i>À l'heure</span><span><i style="background:var(--ret)"></i>Retard</span><span><i style="background:var(--inc)"></i>Incomplet</span><span><i style="background:var(--conge)"></i>Justifiée / férié</span><span><i style="background:var(--abs)"></i>Absent</span></div></div>
+<div style="position:relative;height:280px;margin-top:12px"><canvas id="presence" role="img" aria-label="Présence par jour sur la période"></canvas></div>
+</div>
+<div class="carte">
+<h2>À traiter</h2>
+<div class="liste-actions">
+<a href="/anomalies?type=sortie"><span class="ico">{{ m.ico('alerte') }}</span><span class="txt"><b>{{ a_traiter.sortie|nombre }}</b> sorties non pointées<br><span class="petit muet">valider la présence ou l'absence</span></span><span class="aller">Ouvrir</span></a>
+<a href="/anomalies?type=entree"><span class="ico">{{ m.ico('alerte') }}</span><span class="txt"><b>{{ a_traiter.entree|nombre }}</b> entrées non pointées<br><span class="petit muet">souvent un badge oublié le matin</span></span><span class="aller">Ouvrir</span></a>
+<a href="/presences?statut=Hors%20planning"><span class="ico b">{{ m.ico('calendrier') }}</span><span class="txt"><b>{{ a_traiter.hors|nombre }}</b> jour(s) travaillé(s) hors planning<br><span class="petit muet">repos ou jour non prévu</span></span><span class="aller">Voir</span></a>
+<a href="/rapports"><span class="ico v">{{ m.ico('rapport') }}</span><span class="txt"><b>Rapports RH</b><br><span class="petit muet">présences, retards, absences, heures… en Excel ou PDF</span></span><span class="aller">Ouvrir</span></a>
+</div>
+</div>
+</section>
+
+<section class="carte">
+<div class="entete" style="align-items:baseline"><h2>Par département</h2><span class="petit muet">Cliquez un département pour filtrer</span></div>
+<div class="table-boite"><table class="t" style="min-width:720px">
+<thead><tr><th>Département</th><th class="d">Agents</th><th style="width:28%">Présence</th><th class="d">Retards</th><th class="d">Absences</th><th class="d">Justifiées</th><th class="d">À traiter</th><th class="d">Heures</th></tr></thead>
+<tbody>
+{% for d in dep %}
+<tr><td><a href="?service={{ d.Service|urlencode }}"><b>{{ d.Service }}</b></a></td><td class="d">{{ d.Agents }}</td>
+<td><div style="display:flex;align-items:center;gap:10px"><div class="jauge" style="flex:1;height:8px"><i class="{{ 'bas' if d['Taux de présence %'] < 50 }}" style="width: {{ d['Taux de présence %'] }}%"></i></div><span class="nombre" style="width:42px;text-align:right">{{ d['Taux de présence %'] }} %</span></div></td>
+<td class="d">{{ d.Retards|nombre }}</td><td class="d">{{ d.Absences|nombre }}</td><td class="d">{{ d['Absences justifiées']|nombre }}</td><td class="d" style="color:var(--orange);font-weight:600">{{ d['À justifier']|nombre }}</td><td class="d">{{ d['Heures travaillées'] }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+
+<section class="colonnes">
+<div class="carte"><h2>Plus de retards</h2>
+<div class="table-boite"><table class="t"><thead><tr><th>Agent</th><th>Département</th><th class="d">Retards</th><th class="d">Minutes</th></tr></thead><tbody>
+{% for a in top_retards %}<tr><td><a href="/agents/{{ a.ID|urlencode }}">{{ a.Nom }}</a></td><td>{{ a.Service }}</td><td class="d">{{ a.Retards }}</td><td class="d">{{ a['Minutes de retard']|nombre }}</td></tr>
+{% else %}<tr><td colspan="4" class="muet">Aucun retard.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="carte"><h2>Plus d'absences</h2>
+<div class="table-boite"><table class="t"><thead><tr><th>Agent</th><th>Département</th><th class="d">Absences</th><th class="d">Présence</th></tr></thead><tbody>
+{% for a in top_abs %}<tr><td><a href="/agents/{{ a.ID|urlencode }}">{{ a.Nom }}</a></td><td>{{ a.Service }}</td><td class="d">{{ a.Absences }}</td><td class="d">{{ a['Taux de présence %'] }} %</td></tr>
+{% else %}<tr><td colspan="4" class="muet">Aucune absence.</td></tr>{% endfor %}
+</tbody></table></div></div>
+</section>
+{% if alertes %}<details class="bloc"><summary>{{ alertes|length }} remarque(s) sur le calcul</summary><div class="petit muet">{% for a in alertes[:100] %}<span>{{ a }}</span>{% endfor %}</div></details>{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if k %}
+<script src="/static/chart.umd.js"></script>
+<script>
+const J = {{ jours|safe }};
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const serie = (lib, cle, coul) => ({ label: lib, data: J.map((x) => cle.split("+").reduce((s, c) => s + (x[c] || 0), 0)), backgroundColor: coul, borderRadius: 2, stack: "s" });
+new Chart(document.getElementById("presence"), {
+  type: "bar",
+  data: { labels: J.map((x) => x.j), datasets: [serie("À l'heure", "ok", css("--ok")), serie("Retard", "ret", css("--ret")), serie("Incomplet", "inc", css("--inc")),
+    serie("Justifiée / férié", "conge+ferie", css("--conge")), serie("Absent", "abs", css("--abs"))] },
+  options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { mode: "index" } },
+    scales: { x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } }, y: { stacked: true, grid: { color: "#EDF1EF" } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titre %}Rapports RH{% endblock %}
+{% block contenu %}
+<div class="entete">
+<div><h1>Rapports RH</h1><p>{{ periode_lib|capitalize }} · {{ nb.agents|nombre }} agent(s) suivi(s) · chaque rapport s'affiche, s'exporte en Excel et s'imprime en PDF</p></div>
+{% call m.choix_periode() %}
+<label class="champ">Département<select name="service"><option value="">Tous</option>
+{% for s in services %}<option>{{ s }}</option>{% endfor %}</select></label>
+<a class="btn principal" href="/rapports/pack.xlsx" onclick="const s=this.closest('form').service.value;this.href='/rapports/pack.xlsx'+(s?'?service='+encodeURIComponent(s):'')">Dossier complet (Excel, 16 onglets)</a>
+{% endcall %}
+</div>
+
+{% for categorie, liste in catalogue.items() %}
+<section class="carte">
+<h2>{{ categorie }}</h2>
+<div class="grille" style="--min:250px;margin-top:12px">
+{% for cle, titre, description, f, jour in liste %}
+<div class="indic" style="gap:6px">
+<a href="/rapports/{{ cle }}" style="text-decoration:none"><b style="font-size:15px">{{ titre }}</b></a>
+<span class="petit muet">{{ description }}</span>
+<span style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+<a class="btn petit principal" href="/rapports/{{ cle }}">Afficher</a>
+<a class="btn petit" href="/rapports/{{ cle }}/excel">Excel</a>
+<a class="btn petit" href="/rapports/{{ cle }}/pdf" target="_blank" rel="noopener">PDF</a>
+</span>
+</div>
+{% endfor %}
+</div>
+</section>
+{% endfor %}
+<p class="petit muet">Les fiches de présence individuelles (PDF à signer) se trouvent dans la fiche de chaque agent et dans Présences. Les indicateurs sur plusieurs mois (absentéisme, Bradford, évolution) sont dans Indicateurs RH.</p>
+{% endblock %}

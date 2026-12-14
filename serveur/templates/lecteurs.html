@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block titre %}Lecteurs connectés{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Lecteurs connectés</h1>
+<p>Nieuwna va chercher les pointages directement dans les pointeuses ou leur cloud, aux heures choisies. Les doublons sont ignorés.</p></div>
+{% if lecteurs %}<div class="outils"><form method="post" action="/lecteurs/tout"><button class="btn principal">Tout synchroniser maintenant</button></form></div>{% endif %}
+</div>
+
+<section class="carte" style="padding:0;overflow:hidden">
+<div style="padding:18px 22px 6px"><h2>Lecteurs de {{ org_nom }} ({{ lecteurs|length }})</h2></div>
+<div class="table-boite"><table class="t" style="min-width:820px">
+<thead><tr><th>Nom</th><th>Type</th><th>Passages</th><th>Dernier passage</th><th class="d">Pointages lus</th><th></th></tr></thead>
+<tbody>{% for l in lecteurs %}<tr>
+<td><b>{{ l.nom }}</b>{% if not l.actif %} <span class="etiq neutre">en pause</span>{% endif %}</td>
+<td class="petit">{{ l.type_nom }}</td>
+<td class="petit">{{ 'Temps réel (la pointeuse envoie)' if l.type == 'zk_adms' else l.heures }}</td>
+<td class="petit">{% if l.dernier %}<span class="etiq {{ 'ok' if l.statut == 'ok' else 'abs' }}">{{ 'OK' if l.statut == 'ok' else 'Erreur' }}</span>
+ {{ l.dernier|datefr }} {{ l.dernier|heurefr }}<br><span class="muet">{{ l.message }}</span>{% else %}<span class="muet">jamais</span>{% endif %}</td>
+<td class="d">{{ l.total|nombre }}</td>
+<td class="serre"><div style="display:flex;gap:6px;flex-wrap:wrap">
+{% if l.type != 'zk_adms' %}<form method="post" action="/lecteurs/{{ l.num }}/tester"><button class="btn petit">Tester</button></form>
+<form method="post" action="/lecteurs/{{ l.num }}/synchroniser"><button class="btn petit">Synchroniser</button></form>{% endif %}
+<a class="btn petit" href="/lecteurs?modifier={{ l.num }}">Modifier</a>
+<form method="post" action="/lecteurs/{{ l.num }}/supprimer" data-confirmer="Supprimer le lecteur « {{ l.nom }} » ? Les pointages déjà lus sont conservés."><button class="btn petit danger">Supprimer</button></form>
+</div></td></tr>
+{% else %}<tr><td colspan="6" class="vide">Aucun lecteur connecté. Ajoutez-en un ci-dessous.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+{% if essai %}
+<section class="carte" style="display:flex;flex-direction:column;gap:10px">
+<h2>Résultat du test</h2>
+<div class="message {{ '' if essai.ok else 'erreur' }}">{{ essai.message }}</div>
+{% if essai.echantillon %}<details class="bloc"><summary>Exemple de données reçues (pour vérifier les correspondances)</summary>
+<pre class="petit" style="white-space:pre-wrap;max-height:320px;overflow:auto;margin:0">{{ essai.echantillon|tojson(indent=2) }}</pre></details>{% endif %}
+</section>
+{% endif %}
+
+<form method="post" action="/lecteurs" class="carte" style="display:flex;flex-direction:column;gap:14px" id="form-lecteur">
+<h2>{{ 'Modifier « ' ~ edition.nom ~ ' »' if edition else 'Ajouter un lecteur' }}</h2>
+<input type="hidden" name="num" value="{{ edition.num if edition else '' }}">
+<div class="form-ligne">
+<label class="champ" style="flex:1 1 260px">Type de lecteur
+<select name="type" id="type-lecteur" {{ 'disabled' if edition }}>
+{% for code, t in types.items() %}<option value="{{ code }}" {{ 'selected' if code == type_choisi }}>{{ t.nom }}</option>{% endfor %}
+</select></label>
+{% if edition %}<input type="hidden" name="type" value="{{ edition.type }}">{% endif %}
+<label class="champ" style="flex:1 1 220px">Nom affiché<input type="text" name="nom" required value="{{ edition.nom if edition else '' }}" placeholder="Ex. Hik-Connect DEMDIKK, Pointeuse atelier"></label>
+</div>
+
+{% for code, t in types.items() %}
+<div class="bloc-type" data-type="{{ code }}" {{ 'hidden' if code != type_choisi }} style="display:flex;flex-direction:column;gap:12px">
+<p class="petit muet" style="margin:0">{{ t.aide }}</p>
+{% if code == 'zk_adms' %}<div class="message attention petit">Dans la pointeuse, indiquez comme serveur l'adresse de Nieuwna{% if adresse %} (<b>{{ adresse }}</b>){% endif %}, port 80.
+La pointeuse doit pouvoir joindre ce serveur (même réseau, VPN ou Tailscale sur le site).{% if adms_inconnu %}<br>Dernière pointeuse inconnue qui a appelé : {{ adms_inconnu }}.{% endif %}</div>{% endif %}
+<div class="grille" style="--min:240px">
+{% for cle, lib, genre, defaut, aide in t.champs %}
+{% set val = (edition.config.get(cle) if edition and edition.type == code else defaut) %}
+<label class="champ">{{ lib }}
+{% if genre == 'secret' %}<input type="password" name="c_{{ code }}__{{ cle }}" autocomplete="new-password"
+ placeholder="{{ 'Enregistré – laisser vide pour garder' if edition and cle in edition.a_secrets else '' }}">
+{% elif genre.startswith('choix:') %}<select name="c_{{ code }}__{{ cle }}">
+{% for opt in genre[6:].split('|') %}{% set v, l = opt.split('=', 1) %}<option value="{{ v }}" {{ 'selected' if v == val }}>{{ l }}</option>{% endfor %}</select>
+{% else %}<input type="text" name="c_{{ code }}__{{ cle }}" value="{{ val or '' }}">{% endif %}
+{% if aide %}<span class="petit muet">{{ aide }}</span>{% endif %}</label>
+{% endfor %}
+</div></div>
+{% endfor %}
+
+<div class="form-ligne">
+<label class="champ" style="flex:1 1 220px" id="champ-heures">Heures de passage<input type="text" name="heures" value="{{ edition.heures if edition and edition.heures else heures_defaut }}">
+<span class="petit muet">Ex. 13:00, 21:00. Le premier passage remonte 7 jours en arrière.</span></label>
+<label class="coche"><input type="checkbox" name="actif" value="1" {{ 'checked' if not edition or edition.actif }}> Actif</label>
+<button class="btn principal">{{ 'Enregistrer' if edition else 'Ajouter le lecteur' }}</button>
+{% if edition %}<a class="btn" href="/lecteurs">Annuler</a>{% endif %}
+</div>
+<span class="petit muet">Mots de passe et clés sont chiffrés dans la base et ne sont jamais réaffichés.</span>
+</form>
+
+<script>
+(function () {
+  const sel = document.getElementById('type-lecteur');
+  const maj = () => {
+    document.querySelectorAll('.bloc-type').forEach(b => { b.hidden = b.dataset.type !== sel.value; });
+    document.getElementById('champ-heures').hidden = sel.value === 'zk_adms';
+  };
+  sel.addEventListener('change', maj); maj();
+})();
+</script>
+{% endblock %}

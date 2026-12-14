@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titre %}Analyse des horaires{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Analyse des horaires</h1><p>Propose à chaque agent l'horaire et les jours qui collent le mieux à ses pointages réels</p></div>
+{% call m.choix_periode() %}<input type="hidden" name="lancer" value="1"><button class="btn principal">Lancer l'analyse sur {{ periode_lib }}</button>{% endcall %}</div>
+{% if not lancer %}
+<div class="carte vide"><h2>Choisissez la période puis lancez l'analyse</h2><p>Idéalement un mois complet. Comptez quelques secondes pour plusieurs centaines d'agents.</p></div>
+{% elif not res %}
+<div class="carte vide"><h2>Aucun pointage sur cette période</h2></div>
+{% else %}
+<section class="grille" style="--min:200px">{% for s in synth %}<div class="indic"><span class="lib">{{ s['Catégorie'] }}</span><span class="val">{{ s.Agents }}</span></div>{% endfor %}</section>
+<form method="post" action="/analyse/appliquer" style="background:#fff;border-radius:var(--rayon);overflow:hidden">
+<div class="barre-sel"><span style="flex:1;font-weight:600"><span data-selection="appliquer">0</span> proposition(s) cochée(s) — les agents en rotation ou irréguliers ne sont pas cochés</span>
+<input type="search" data-filtre="t-analyse" placeholder="Filtrer…" style="max-width:220px;min-height:38px" aria-label="Filtrer">
+<button class="btn principal">Appliquer aux agents cochés</button></div>
+<div class="table-boite"><table class="t" id="t-analyse" style="min-width:1000px">
+<thead><tr><th class="serre"><input type="checkbox" data-tout="appliquer" aria-label="Tout cocher"></th><th>Agent</th><th>Lecteur principal</th><th class="d">Jours</th><th>Actuel</th><th>Proposé</th><th class="d">Conformité</th><th>Catégorie</th></tr></thead>
+<tbody>{% for r in res %}<tr>
+<td class="serre">{% if r.Action == 'À affecter' %}<input type="checkbox" name="appliquer" value="{{ r.ID }}|{{ r['Horaire proposé'] }}|{{ r['Jours de travail'] }}" {{ 'checked' if r.Change }} aria-label="Appliquer à {{ r.Nom }}">{% endif %}</td>
+<td><a href="/agents/{{ r.ID|urlencode }}"><b>{{ r.Nom }}</b></a><br><span class="petit muet">{{ r.ID }} · {{ r.Service }}</span></td>
+<td class="petit">{{ r.Site }}</td><td class="d">{{ r['Jours pointés'] }}</td>
+<td class="petit">{{ r['Horaire actuel'] or '—' }}<br>{{ r['Jours actuels'] }}</td>
+<td class="petit"><b>{{ r['Horaire proposé'] }}</b> {{ r.Plage }}<br>{{ r['Jours de travail'] }}</td>
+<td class="d">{{ ((r['Conformité'] or 0) * 100)|round|int if r['Conformité'] == r['Conformité'] and r['Conformité'] is not none else '' }}{{ ' %' if r['Conformité'] == r['Conformité'] and r['Conformité'] is not none }}</td>
+<td class="petit">{{ r['Catégorie'] }}</td></tr>{% endfor %}</tbody></table></div>
+</form>
+{% endif %}
+{% endblock %}

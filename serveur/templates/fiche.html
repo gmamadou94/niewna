@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block titre %}{{ a.nom or a.id }}{% endblock %}
+{% block contenu %}
+<a href="/agents" class="petit">← Agents</a>
+<header class="carte" style="background:var(--encre);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:18px">
+{% if a_photo %}<img class="photo grande" src="/photos/{{ a.id|urlencode }}" alt="Photo de {{ a.nom or a.id }}">
+{% else %}<div class="photo grande vide" aria-hidden="true">{{ (a.nom or a.id)[:2]|upper }}</div>{% endif %}
+<div style="flex:1 1 260px"><h1 style="color:#fff;font-size:28px">{{ a.nom or '(Sans nom)' }}</h1>
+<div style="color:var(--encre-txt)">Matricule {{ a.id }} · {{ a.service or 'Sans service' }} · {{ a.horaire or 'horaire par défaut' }} ({{ a.jours }})</div></div>
+<span class="etiq" style="background:var(--encre-3);color:#fff;padding:8px 14px">{{ a.mode }}</span>
+{% call m.choix_periode() %}<a class="btn" href="/agents/{{ a.id|urlencode }}/fiche.pdf" target="_blank" rel="noopener">Fiche de présence (PDF)</a>{% endcall %}
+</header>
+
+{% if sa %}
+<section class="grille" style="--min:160px">
+<div class="indic"><span class="lib">Présence</span><span class="val">{{ sa['Jours présents'] }} / {{ sa['Jours prévus'] - sa['Absences justifiées'] - sa['Fériés'] }} j</span><span class="sous">{{ sa['Taux de présence %'] }} %</span></div>
+<div class="indic"><span class="lib">Retards</span><span class="val">{{ sa.Retards }}</span><span class="sous">{{ sa['Minutes de retard'] }} min au total</span></div>
+<div class="indic"><span class="lib">Absences</span><span class="val">{{ sa.Absences }}</span><span class="sous">{{ sa['Absences justifiées'] }} justifiée(s) · {{ sa['Fériés'] }} férié(s)</span></div>
+<div class="indic"><span class="lib">Heures travaillées</span><span class="val">{{ sa['Heures travaillées'] or '0:00' }}</span></div>
+<a class="indic {{ 'alerte' if sa['À justifier'] }}" href="/anomalies?q={{ a.id|urlencode }}"><span class="lib">À justifier</span><span class="val">{{ sa['À justifier'] }}</span><span class="sous">journée(s) incomplète(s)</span></a>
+<div class="indic sombre"><span class="lib">Heures sup</span><span class="val" style="font-size:24px">{{ sa['Heures sup'] or '0:00' }}</span><span class="sous">{{ sa['Départs anticipés'] }} départ(s) anticipé(s) · {{ sa['Hors planning'] }} jour(s) hors planning</span></div>
+</section>
+{% endif %}
+
+<div class="colonnes">
+<section class="carte large">
+<div class="entete" style="align-items:baseline"><h2>{{ periode_lib|capitalize }}</h2>
+<div class="legende"><span><i style="background:#DDF0E8"></i>À l'heure</span><span><i style="background:#FBE8CC"></i>Retard</span><span><i style="background:var(--bleu-fond)"></i>Incomplet</span><span><i style="background:var(--rouge-fond)"></i>Absent</span><span><i style="background:#EFE8FA"></i>Justifiée</span></div></div>
+<div class="calendrier" style="margin-top:12px">
+{% for j in ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'] %}<span class="jsem">{{ j }}</span>{% endfor %}
+{% for c in cases %}{% if c.vide %}<div class="case vide"></div>{% else %}<div class="case {{ c.g }}" title="{{ c.titre }}"><b>{{ c.jour }}</b><span class="nombre">{{ c.texte }}</span></div>{% endif %}{% endfor %}
+</div>
+<h3 style="margin-top:22px">Heures d'arrivée et de départ</h3>
+<div style="position:relative;height:220px;margin-top:8px"><canvas id="heures" role="img" aria-label="Heures d'arrivée et de départ par jour"></canvas></div>
+</section>
+
+<aside style="display:flex;flex-direction:column;gap:18px">
+{% if peut('agents') %}
+<section class="carte" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+{% if a_photo %}<img class="photo" src="/photos/{{ a.id|urlencode }}" alt="">{% else %}<div class="photo vide" aria-hidden="true">{{ (a.nom or a.id)[:2]|upper }}</div>{% endif %}
+<form method="post" action="/agents/{{ a.id|urlencode }}/photo" enctype="multipart/form-data" style="flex:1 1 200px;display:flex;flex-direction:column;gap:8px">
+<label class="champ">{{ 'Changer la photo' if a_photo else 'Ajouter une photo' }}<input type="file" name="fichier" accept="image/*" required></label>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn petit principal">Enregistrer</button>
+{% if a_photo %}<button class="btn petit danger" formaction="/agents/{{ a.id|urlencode }}/photo/supprimer" formnovalidate formenctype="application/x-www-form-urlencoded">Supprimer</button>{% endif %}</div>
+</form>
+</section>
+<form class="carte" method="post" action="/agents/{{ a.id|urlencode }}" style="display:flex;flex-direction:column;gap:12px">
+<h2>Suivi et planning</h2>
+<label class="champ">Nom<input type="text" name="nom" value="{{ a.nom }}"></label>
+<label class="champ">Département<input type="text" name="service" value="{{ a.service }}"></label>
+<div class="form-ligne">
+<label class="champ">Suivi<select name="mode">{% for x in modes %}<option {{ 'selected' if x == a.mode }}>{{ x }}</option>{% endfor %}</select></label>
+</div>
+<div class="form-ligne">
+<label class="champ">Horaire<select name="horaire"><option value="">Par défaut</option>{% for h in horaires %}<option {{ 'selected' if h == a.horaire }}>{{ h }}</option>{% endfor %}</select></label>
+<label class="champ">Jours<input type="text" name="jours" value="{{ a.jours }}" list="jours-types"></label>
+</div>
+<datalist id="jours-types"><option>Lun-Ven</option><option>Lun-Sam</option><option>7j/7</option><option>Lun, Mar, Mer, Jeu</option></datalist>
+<label class="coche"><input type="checkbox" name="actif" value="1" {{ 'checked' if a.actif }}> Agent actif</label>
+<button class="btn principal">Enregistrer</button>
+</form>
+{% endif %}
+<section class="carte">
+<h2>Absences justifiées</h2>
+{% if conges %}<ul style="margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px" class="petit">
+{% for c in conges %}<li><b>{{ c.type }}</b> du {{ c.du|datefr }} au {{ c.au|datefr }}{% if c.motif %} — {{ c.motif }}{% endif %}</li>{% endfor %}
+</ul>{% else %}<p class="petit muet">Aucun.</p>{% endif %}
+{% if peut('calendrier') %}
+<form method="post" action="/conges" style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+<input type="hidden" name="ident" value="{{ a.id }}">
+<div class="form-ligne"><label class="champ">Du<input type="date" name="du" required></label><label class="champ">Au<input type="date" name="au" required></label></div>
+<label class="champ">Type<select name="type">{% for t in types_conges %}<option>{{ t }}</option>{% endfor %}</select></label>
+<label class="champ">Motif<input type="text" name="motif"></label>
+<button class="btn">Ajouter</button>
+</form>
+{% endif %}
+</section>
+</aside>
+</div>
+
+<details class="bloc"><summary>Détail jour par jour ({{ detail|length }})</summary>
+<div class="table-boite"><table class="t" style="min-width:900px">
+<thead><tr><th>Date</th><th>Horaire</th><th>Prévu</th><th>Entrée</th><th>Sortie</th><th>Travaillé</th><th class="d">Retard</th><th class="d">H. sup</th><th>Statut</th><th>Situation</th></tr></thead>
+<tbody>{% for r in detail %}<tr><td>{{ r.Jour[:3] }}. {{ r.Date }}</td><td class="petit">{{ r.Horaire }}</td><td>{{ r['Prévu'] }}</td><td>{{ r['Entrée'] }}</td><td>{{ r.Sortie }}</td><td>{{ r['Travaillé'] }}</td>
+<td class="d">{{ r['Retard (min)'] if r['Retard (min)'] == r['Retard (min)'] and r['Retard (min)'] is not none else '' }}</td><td class="d">{{ r['HS (min)'] or '' }}</td><td>{{ m.etiquette(r.Statut) }}</td><td class="petit">{{ r.Situation or r['Décision'] }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</details>
+{% endblock %}
+{% block scripts %}
+<script src="/static/chart.umd.js"></script>
+<script>
+const A = {{ arrivees|safe }};
+const h = (t) => t ? (+t.slice(0, 2)) + (+t.slice(3, 5)) / 60 : null;
+const fmt = (v) => `${String(Math.floor(v)).padStart(2, "0")}:${String(Math.round((v % 1) * 60)).padStart(2, "0")}`;
+new Chart(document.getElementById("heures"), {
+  type: "line",
+  data: { labels: A.map((x) => x.j), datasets: [
+    { label: "Arrivée", data: A.map((x) => h(x.e)), borderColor: "#1E7B5F", backgroundColor: "#1E7B5F", tension: 0.3, spanGaps: true },
+    { label: "Départ", data: A.map((x) => h(x.s)), borderColor: "#3450A8", backgroundColor: "#3450A8", tension: 0.3, spanGaps: true }] },
+  options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label} ${fmt(c.parsed.y)}` } } },
+    scales: { y: { ticks: { callback: (v) => fmt(v) }, grid: { color: "#EDF1EF" } }, x: { grid: { display: false } } } }
+});
+</script>
+{% endblock %}

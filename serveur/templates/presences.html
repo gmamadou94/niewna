@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titre %}Présences{% endblock %}
+{% block contenu %}
+<div class="entete">
+<div><h1>Présences</h1><p>{{ periode_lib|capitalize }} · entrées et sorties, retards, absences, par agent, par shift et par département</p></div>
+<div class="outils"><a class="btn" href="/presences/fiches.pdf?service={{ service|urlencode }}" target="_blank" rel="noopener">Fiches de présence PDF{{ ' – ' ~ service if service else ' (tous)' }}</a>
+<a class="btn principal" href="/presences/export?{{ params }}">Exporter en Excel</a></div>
+</div>
+
+<div class="puces" role="navigation" aria-label="Vues">
+{% for k, lib in vues.items() %}<a class="puce {{ 'actif' if k == vue }}" href="?vue={{ k }}&service={{ service|urlencode }}&horaire={{ horaire|urlencode }}&q={{ q|urlencode }}&jour={{ jour }}">{{ lib }}</a>{% endfor %}
+</div>
+
+{% call m.choix_periode() %}
+<input type="hidden" name="vue" value="{{ vue }}">
+<label class="champ">Jour<select name="jour" onchange="this.form.submit()"><option value="">Toute la période</option>
+{% for k, lib in jours %}<option value="{{ k }}" {{ 'selected' if k == jour }}>{{ lib }}</option>{% endfor %}</select></label>
+<label class="champ">Département<select name="service" onchange="this.form.submit()"><option value="">Tous</option>
+{% for s in services %}<option {{ 'selected' if s == service }}>{{ s }}</option>{% endfor %}</select></label>
+{% if vue != 'brut' %}<label class="champ">Horaire<select name="horaire" onchange="this.form.submit()"><option value="">Tous</option>
+{% for h in horaires %}<option {{ 'selected' if h == horaire }}>{{ h }}</option>{% endfor %}</select></label>{% endif %}
+{% if vue == 'jour' %}<label class="champ">Statut<select name="statut" onchange="this.form.submit()"><option value="">Tous</option>
+{% for s in statuts %}<option {{ 'selected' if s == statut }}>{{ s }}</option>{% endfor %}</select></label>{% endif %}
+<label class="champ">Agent<input type="search" name="q" value="{{ q }}" placeholder="Nom ou matricule"></label>
+<button class="btn">Filtrer</button>
+{% endcall %}
+
+{% if vue == 'grille' %}
+<div class="legende"><span><i style="background:#DDF0E8"></i>À l'heure</span><span><i style="background:#FBE8CC"></i>Retard / départ anticipé</span><span><i style="background:var(--bleu-fond)"></i>Incomplet (?? = pointage manquant)</span><span><i style="background:var(--rouge-fond)"></i>Absent</span><span><i style="background:#EFE8FA"></i>Justifiée / férié</span><span><i style="background:#E3F1EF"></i>Hors planning</span></div>
+{% endif %}
+
+<section class="carte" style="padding:0;overflow:hidden">
+<div class="table-boite">
+{% if not lignes %}
+<div class="vide">Aucune donnée pour ces filtres.</div>
+{% else %}
+<table class="t presences {{ 'petit' if vue == 'grille' }}" style="min-width:{{ '1400px' if vue == 'grille' else '900px' }}">
+<thead><tr>{% for c in cols %}<th class="{{ 'd' if lignes[0][c] is number }}">{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for l in lignes %}{% set i = loop.index0 %}
+<tr>
+{% for c in cols %}
+{% set v = l[c] %}
+{% if c == 'Nom' and l.ID is defined %}<td style="white-space:nowrap"><a href="/agents/{{ l.ID|urlencode }}"><b>{{ v or '(Sans nom)' }}</b></a></td>
+{% elif c == 'Statut' %}<td>{{ m.etiquette(v) }}</td>
+{% elif vue == 'grille' and c in jours_cols %}{% set g = classes[i][loop.index0 - 3] if classes else '' %}<td class="case-g {{ g }}" style="white-space:nowrap;text-align:center">{{ v }}</td>
+{% elif v is number %}<td class="d">{{ '' if v != v else (v|int if v == v|int else v) }}{{ ' %' if '%' in c }}</td>
+{% else %}<td>{{ '' if v is none else v }}</td>{% endif %}
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody></table>
+{% endif %}
+</div>
+<div class="pagination">
+<span>{{ total|nombre }} ligne(s){% if pages > 1 %} · page {{ page_ }} / {{ pages }}{% endif %}</span>
+{% if page_ > 1 %}<a class="btn petit" href="?{{ params }}&page_={{ page_ - 1 }}">← Précédente</a>{% endif %}
+{% if page_ < pages %}<a class="btn petit" href="?{{ params }}&page_={{ page_ + 1 }}">Suivante →</a>{% endif %}
+<span style="flex:1"></span><span>L'export Excel contient toutes les lignes{% if vue == 'jour' %}, plus la grille, la synthèse par agent et le rapport par shift{% endif %}.</span>
+</div>
+</section>
+{% endblock %}

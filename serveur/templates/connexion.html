@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connexion · Nieuwna</title>
+<link rel="stylesheet" href="/static/app.css"></head>
+<body>
+<div class="connexion-fond">
+<form class="connexion-boite" method="post" action="/connexion">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;border-radius:10px;background:#2BB3A3;display:grid;place-items:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B20" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h1 style="font-size:24px">Nieuwna</h1></div>
+<p class="muet" style="margin:0">Présences, pointages et rapports RH à partir des pointeuses.</p>
+{% if erreur %}<div class="message erreur" role="alert">{{ erreur }}</div>{% endif %}
+<input type="hidden" name="suite" value="{{ suite }}">
+<label class="champ">Identifiant<input type="text" name="login" autocomplete="username" required autofocus></label>
+<label class="champ">Mot de passe<input type="password" name="mdp" autocomplete="current-password" required></label>
+<button class="btn principal" type="submit">Se connecter</button>
+</form>
+</div>
+</body>
+</html>

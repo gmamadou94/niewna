@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titre %}Règles de présence{% endblock %}
+{% block contenu %}
+<div class="entete"><div><h1>Règles de présence et de pointage</h1><p>Propres à {{ org_nom }} · appliquées à tous les calculs et rapports</p></div></div>
+<form method="post" action="/parametres" style="display:flex;flex-direction:column;gap:18px">
+<fieldset {{ 'disabled' if u.role != 'admin' }} style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:18px">
+<div class="colonnes">
+<section class="carte" style="display:flex;flex-direction:column;gap:10px">
+<h2>Journées incomplètes</h2>
+<p class="petit muet" style="margin:0">Une journée avec une seule pointe (entrée ou sortie manquante) est « à justifier » : elle n'est comptée présente qu'après validation dans Anomalies.</p>
+<label class="coche"><input type="checkbox" name="incomplets_presents" value="1" {{ 'checked' if r.incomplets_presents }}> Compter les journées incomplètes comme présentes sans validation</label>
+</section>
+<section class="carte" style="display:flex;flex-direction:column;gap:10px">
+<h2>Heures supplémentaires</h2>
+<label class="coche"><input type="checkbox" name="heures_sup" value="1" {{ 'checked' if r.heures_sup }}> Calculer les heures au-delà de la fin du shift</label>
+<label class="champ">À partir de (min après la fin du shift)<input type="number" name="seuil_hs_min" step="5" min="0" value="{{ r.seuil_hs_min }}"></label>
+<p class="petit muet" style="margin:0">Un agent venu un jour de repos ou non planifié : toutes ses heures comptent en heures supplémentaires.</p>
+</section>
+</div>
+<section class="carte" style="display:flex;flex-direction:column;gap:10px">
+<h2>Pointage</h2>
+<div class="form-ligne">
+<label class="champ">Tolérance retard / départ (min)<input type="number" name="tolerance_min" min="0" value="{{ reg.get('tolerance_min', 15) }}"></label>
+<label class="champ">Fenêtre autour du shift (min)<input type="number" name="fenetre_min" min="15" step="15" value="{{ reg.get('fenetre_min', 120) }}"></label>
+<label class="champ">Écart minimum entrée → sortie (min)<input type="number" name="ecart_sortie_min" min="0" value="{{ reg.get('ecart_sortie_min', 30) }}"></label>
+<label class="champ">Pointage unique après (= sortie)<input type="time" name="heure_bascule" value="{{ reg.get('heure_bascule', '13:00') }}"></label>
+<label class="champ">Horaire des nouveaux agents<select name="horaire_defaut">{% for h in horaires %}<option {{ 'selected' if h == reg.get('horaire_defaut') }}>{{ h }}</option>{% endfor %}</select></label>
+</div>
+</section>
+</fieldset>
+{% if u.role == 'admin' %}<div><button class="btn principal">Enregistrer les règles</button></div>{% else %}<p class="muet">Seul un administrateur peut modifier les règles.</p>{% endif %}
+</form>
+{% if u.role == 'admin' %}
+<details class="bloc"><summary>Redémarrer Nieuwna (après une mise à jour)</summary><div>
+<p class="petit muet" style="margin:0">Recharge le programme sans fermer la fenêtre du serveur. Les pages ouvertes se rechargent en quelques secondes.</p>
+<form method="post" action="/redemarrer" data-confirmer="Redémarrer Nieuwna maintenant ?"><button class="btn">Redémarrer maintenant</button></form></div></details>
+{% endif %}
+{% endblock %}

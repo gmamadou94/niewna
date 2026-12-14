@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titre %}Nieuwna{% endblock %} · {{ org_nom }}</title>
+<link rel="stylesheet" href="/static/app.css?v={{ VERSION }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232BB3A3'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%230E1B20' stroke-width='2.4'/%3E%3Cpath d='M12 8v4l3 2' fill='none' stroke='%230E1B20' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+{% import "_macros.html" as m with context %}
+<div class="cadre">
+<nav class="menu" aria-label="Menu principal">
+<div class="haut-menu"><a class="marque" href="/"><i>{{ m.ico('horloge') }}</i>Nieuwna</a>
+<button type="button" class="menu-bouton" aria-expanded="false" aria-controls="menu-repli" onclick="const n=this.closest('nav');n.classList.toggle('ouvert');this.setAttribute('aria-expanded',n.classList.contains('ouvert'))">Menu</button></div>
+<div id="menu-repli" class="menu-repli">
+{% if orgs %}
+<details class="org-choix">
+<summary><span>{{ org_nom }}<small>Organisation{% if orgs|length > 1 %} · changer{% endif %}</small></span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9BDBA" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></summary>
+<div class="liste">
+{% for o in orgs %}<a href="/org/{{ o.id }}" class="{{ 'actif' if o.id == org }}">{{ o.nom }}</a>{% endfor %}
+{% if u.role == 'admin' %}<a href="/organisations">+ Gérer les organisations</a>{% endif %}
+</div>
+</details>
+{% endif %}
+<div class="nav">
+{% set c = chemin %}
+<a href="/" class="{{ 'actif' if c == '/' }}">{{ m.ico('tableau') }}Tableau de bord</a>
+<a href="/presences" class="{{ 'actif' if c.startswith('/presences') }}">{{ m.ico('calendrier') }}Présences</a>
+<a href="/indicateurs" class="{{ 'actif' if c.startswith('/indicateurs') }}">{{ m.ico('analyse') }}Indicateurs RH</a>
+<a href="/anomalies" class="{{ 'actif' if c.startswith('/anomalies') }}">{{ m.ico('alerte') }}Anomalies{% if nb_anomalies %}<span class="pastille">{{ nb_anomalies|nombre }}</span>{% endif %}</a>
+<a href="/agents" class="{{ 'actif' if c.startswith('/agents') }}">{{ m.ico('agents') }}Agents</a>
+<a href="/rapports" class="{{ 'actif' if c.startswith('/rapports') }}">{{ m.ico('rapport') }}Rapports RH</a>
+<div class="titre-nav">Organisation</div>
+<a href="/horaires" class="{{ 'actif' if c.startswith('/horaires') }}">{{ m.ico('horloge') }}Horaires</a>
+<a href="/calendrier" class="{{ 'actif' if c.startswith('/calendrier') }}">{{ m.ico('calendrier') }}Absences et fériés</a>
+{% if peut('importer') %}<a href="/imports" class="{{ 'actif' if c.startswith('/imports') }}">{{ m.ico('import') }}Pointages et imports</a>{% endif %}
+{% if peut('importer') %}<a href="/lecteurs" class="{{ 'actif' if c.startswith('/lecteurs') }}">{{ m.ico('lecteur') }}Lecteurs connectés</a>{% endif %}
+{% if peut('analyse') %}<a href="/analyse" class="{{ 'actif' if c.startswith('/analyse') }}">{{ m.ico('analyse') }}Analyse des horaires</a>{% endif %}
+<div class="titre-nav">Administration</div>
+<a href="/parametres" class="{{ 'actif' if c.startswith('/parametres') }}">{{ m.ico('reglages') }}Règles de présence</a>
+{% if u.role == 'admin' %}
+<a href="/organisations" class="{{ 'actif' if c.startswith('/organisations') }}">{{ m.ico('org') }}Organisations</a>
+<a href="/utilisateurs" class="{{ 'actif' if c.startswith('/utilisateurs') }}">{{ m.ico('cle') }}Utilisateurs</a>
+<a href="/journal" class="{{ 'actif' if c.startswith('/journal') }}">{{ m.ico('journal') }}Historique</a>
+<a href="/sauvegardes" class="{{ 'actif' if c.startswith('/sauvegardes') }}">{{ m.ico('sauvegarde') }}Sauvegardes</a>
+{% endif %}
+</div>
+<div class="pied-menu">
+<span><b>{{ u.nom or u.login }}</b><br>{{ ROLES.get(u.role, u.role) }}</span>
+<span><a href="/compte">Mon compte</a> · <a href="/deconnexion">Se déconnecter</a></span>
+<span class="petit">Version {{ VERSION }}</span>
+</div>
+</div>
+</nav>
+<main class="contenu" id="contenu">
+{% for genre, texte in flash %}<div class="message {{ genre }}" role="status">{{ texte }}</div>{% endfor %}
+{% block contenu %}{% endblock %}
+</main>
+</div>
+
+<script src="/static/app.js?v={{ VERSION }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

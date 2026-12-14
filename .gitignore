@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+donnees/
+logs/
+.vscode/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+.env
